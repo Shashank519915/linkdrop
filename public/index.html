@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f4f3ed">
+  <meta name="description" content="A private tool for downloading files from direct links.">
+  <title>LinkDrop</title>
+  <style>
+    :root{color-scheme:light;--paper:#f4f3ed;--surface:#fffefa;--ink:#202923;--muted:#747c73;--line:#dedfd6;--green:#244b3b;--green-hover:#193b2e;--soft:#e9eee7;--error:#9c3d31;--shadow:0 18px 55px rgba(31,45,36,.07)}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;background:var(--paper);color:var(--ink);font:15px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;display:flex;justify-content:center;padding:38px 20px calc(34px + env(safe-area-inset-bottom))}
+    main{width:min(100%,690px);margin:auto}
+    .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:78px}
+    .wordmark{font-size:19px;font-weight:720;letter-spacing:-.65px;color:var(--green)}
+    .private{font-size:12px;color:var(--muted)}
+    .intro{max-width:550px;margin-bottom:30px}
+    .eyebrow{font-size:11px;letter-spacing:1.7px;text-transform:uppercase;color:var(--green);font-weight:700;margin-bottom:13px}
+    h1{font-size:clamp(34px,7vw,53px);line-height:1.06;letter-spacing:-2px;font-weight:650;margin:0 0 15px}
+    .lede{color:var(--muted);font-size:15px;max-width:510px;margin:0}
+    .panel{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:25px;box-shadow:var(--shadow)}
+    .field-label{display:block;font-size:12px;font-weight:650;margin:0 0 8px}
+    input{font:inherit;color:var(--ink);background:#fff;border:1px solid #d6d9cf;border-radius:9px;min-width:0;width:100%;height:49px;padding:0 13px;outline:none}
+    input:focus{border-color:#658571;box-shadow:0 0 0 3px rgba(74,117,87,.12)}
+    input::placeholder{color:#a1a69e}
+    .url-row,.password-row{display:flex;gap:9px}
+    button{font:inherit;font-weight:650;border:0;border-radius:9px;cursor:pointer;white-space:nowrap;transition:background .15s ease,transform .15s ease}
+    button:focus-visible{outline:3px solid rgba(74,117,87,.3);outline-offset:2px}
+    button:disabled{opacity:.55;cursor:wait}
+    .primary{height:49px;padding:0 19px;background:var(--green);color:white}
+    .primary:hover{background:var(--green-hover)}
+    .secondary{height:45px;padding:0 16px;background:var(--soft);color:var(--green)}
+    .secondary:hover{background:#dce6dc}
+    .hint{font-size:12px;color:var(--muted);margin:10px 0 0}
+    .status{display:none;margin-top:17px;padding:11px 13px;border-radius:9px;background:#eef2eb;color:#385a43;font-size:13px;overflow-wrap:anywhere}
+    .status.show{display:block}.status.error{background:#f8ece9;color:var(--error)}
+    .result{display:none;margin-top:20px;padding-top:18px;border-top:1px solid var(--line)}
+    .result.show{display:block}
+    .filename{font-size:14px;font-weight:650;overflow-wrap:anywhere}
+    .details{font-size:12px;color:var(--muted);margin-top:3px}
+    .download{width:100%;height:49px;margin-top:17px;background:var(--green);color:white}
+    .download:hover{background:var(--green-hover)}
+    .below{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:22px}
+    .note{padding-top:14px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+    .note strong{display:block;color:var(--ink);font-size:12px;font-weight:650;margin-bottom:3px}
+    .unlock{display:none;padding-bottom:19px;margin-bottom:20px;border-bottom:1px solid var(--line)}
+    .unlock.show{display:block}
+    .unlock .field-label{margin-top:0}
+    footer{margin-top:48px;color:#8a9088;font-size:11px;text-align:center}
+    @media(max-width:560px){body{padding:25px 14px calc(25px + env(safe-area-inset-bottom))}.top{margin-bottom:55px}.panel{padding:18px}.url-row,.password-row{flex-direction:column}.url-row button,.password-row button{width:100%}.below{grid-template-columns:1fr;gap:13px}.intro{margin-bottom:23px}h1{letter-spacing:-1.5px}}
+  </style>
+</head>
+<body>
+<main>
+  <header class="top"><div class="wordmark">LinkDrop</div><div class="private">Private file downloader</div></header>
+  <section class="intro">
+    <div class="eyebrow">File download</div>
+    <h1>Save a file<br>from a link.</h1>
+    <p class="lede">Paste a direct file URL, check the details, then download it to your device.</p>
+  </section>
+  <section class="panel" aria-label="Download a file">
+    <div class="unlock" id="unlockPanel">
+      <label class="field-label" for="password">Access password</label>
+      <div class="password-row"><input id="password" type="password" placeholder="Enter password" autocomplete="current-password"><button class="secondary" id="unlockButton" type="button">Unlock</button></div>
+    </div>
+    <label class="field-label" for="fileUrl">File URL</label>
+    <div class="url-row"><input id="fileUrl" type="url" inputmode="url" autocomplete="url" placeholder="https://example.com/video.mp4"><button class="primary" id="checkButton" type="button">Check link</button></div>
+    <p class="hint">Use a direct link to a file you are allowed to download. Links that require a separate website login may not work.</p>
+    <div class="status" id="status" role="status" aria-live="polite"></div>
+    <div class="result" id="result">
+      <div class="filename" id="filename"></div>
+      <div class="details" id="details"></div>
+      <button class="download" id="downloadButton" type="button">Download file</button>
+      <p class="hint" id="rangeHint"></p>
+    </div>
+  </section>
+  <section class="below">
+    <div class="note"><strong>Large files</strong>The file is streamed through the server. It is not loaded into one large browser memory buffer.</div>
+    <div class="note"><strong>On your device</strong>Use your browser's download controls. On iPhone, choose Save to Files if prompted.</div>
+  </section>
+  <footer>Files pass through the server while downloading. LinkDrop does not keep a copy.</footer>
+</main>
+<script>
+  const el = id => document.getElementById(id);
+  let authenticated = false;
+  let checkedUrl = '';
+  function showStatus(message, isError = false) {
+    const node = el('status'); node.textContent = message;
+    node.className = `status show${isError ? ' error' : ''}`;
+  }
+  function bytes(value) {
+    if (value == null || value === '') return 'Size not provided by source';
+    const n = Number(value); if (!Number.isFinite(n) || n < 0) return 'Size not provided by source';
+    if (n === 0) return '0 B';
+    const units = ['B','KB','MB','GB','TB']; let v=n, i=0;
+    while(v>=1024 && i<units.length-1){v/=1024;i++;}
+    return `${v.toFixed(i ? 2 : 0)} ${units[i]}`;
+  }
+  async function api(path, body) {
+    const response = await fetch(path, {
+      method: body === undefined ? 'GET' : 'POST',
+      credentials: 'same-origin',
+      headers: body === undefined ? {} : {'content-type':'application/json'},
+      body: body === undefined ? undefined : JSON.stringify(body)
+    });
+    let data = {}; try { data = await response.json(); } catch {}
+    if (!response.ok) throw new Error(data.error || `Request failed (${response.status}).`);
+    return data;
+  }
+  async function checkSession() {
+    try {
+      const data = await api('/api/session');
+      authenticated = data.authenticated;
+      el('unlockPanel').classList.toggle('show', data.passwordRequired && !authenticated);
+    } catch { el('unlockPanel').classList.add('show'); }
+  }
+  async function unlock() {
+    const button = el('unlockButton'); button.disabled = true;
+    try {
+      await api('/api/session', {password:el('password').value});
+      authenticated = true; el('unlockPanel').classList.remove('show');
+      showStatus('Unlocked.');
+    } catch (error) { showStatus(error.message, true); }
+    finally { button.disabled = false; }
+  }
+  async function inspect() {
+    const value = el('fileUrl').value.trim();
+    if (!value) return showStatus('Paste a file URL first.', true);
+    let parsed; try { parsed = new URL(value); } catch { return showStatus('Enter a valid URL.', true); }
+    if (!['http:','https:'].includes(parsed.protocol)) return showStatus('Only HTTP and HTTPS links are supported.', true);
+    if (!authenticated) return showStatus('Unlock LinkDrop before checking a link.', true);
+    const button = el('checkButton'); button.disabled = true; button.textContent = 'Checking…';
+    el('result').classList.remove('show'); checkedUrl = '';
+    try {
+      const data = await api('/api/inspect', {url:value});
+      checkedUrl = value;
+      el('filename').textContent = data.filename || 'Download';
+      el('details').textContent = `${bytes(data.size)} · ${data.type || 'File type not provided'}`;
+      el('rangeHint').textContent = data.range ? 'The source reports byte-range support.' : 'The source does not report resume support. If a transfer is interrupted, it may need to restart.';
+      el('result').classList.add('show');
+      showStatus('Link checked.');
+    } catch (error) { showStatus(error.message, true); }
+    finally { button.disabled = false; button.textContent = 'Check link'; }
+  }
+  function download() {
+    if (!checkedUrl || checkedUrl !== el('fileUrl').value.trim()) return showStatus('Check the link again before downloading.', true);
+    const href = `/api/download?url=${encodeURIComponent(checkedUrl)}`;
+    window.location.assign(href);
+  }
+  el('unlockButton').addEventListener('click', unlock);
+  el('password').addEventListener('keydown', e => { if(e.key === 'Enter') unlock(); });
+  el('checkButton').addEventListener('click', inspect);
+  el('downloadButton').addEventListener('click', download);
+  el('fileUrl').addEventListener('input', () => { checkedUrl = ''; el('result').classList.remove('show'); });
+  el('fileUrl').addEventListener('keydown', e => { if(e.key === 'Enter') inspect(); });
+  checkSession();
+</script>
+</body>
+</html>
